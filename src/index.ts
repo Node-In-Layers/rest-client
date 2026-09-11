@@ -1,4 +1,10 @@
-export * as services from './services.js'
+export { createClient } from './client/entries.js'
+export * as client from './client/index.js'
+export * as core from './core/index.js'
+export * as data from './data/index.js'
 
-const name = '@node-in-layers/rest-client'
-export { name }
+export * from './types.js'
+export * from './core/types.js'
+export * from './core/libs/index.js'
+export * from './data/types.js'
+export * from './client/types.js'

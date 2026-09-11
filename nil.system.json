@@ -1,0 +1,5 @@
+{
+  "name": "@node-in-layers/rest-client",
+  "description": "The REST Client library for @node-in-layer systems",
+  "isPackage": true
+}

@@ -1,34 +1,44 @@
-import { Config, GetModelPropsFunc } from '@node-in-layers/core/index.js'
-import { RestClientProviderConfig } from 'functional-models-orm-rest-client/types.js'
+import { Config, Domain, LogLevelNames } from '@node-in-layers/core'
+import type {
+  OAuth2Config,
+  RestAuthResolutionResult,
+} from './core/types.js'
 
-type RestClientServices = Readonly<{
-  /**
-   * A function that gives ModelProps. This is useful for empowering rest models (functional-models-orm-rest-client)
-   */
-  getModelProps: GetModelPropsFunc
+export enum RestClientNamespace {
+  Client = '@node-in-layers/rest-client/client',
+  Core = '@node-in-layers/rest-client/core',
+  Data = '@node-in-layers/rest-client/data',
+}
+
+export type RestAuthAdapterConfig = Readonly<{
+  module?: string
+  authFunctionName?: string
+  fallbackAuth?: RestAuthResolutionResult
 }>
 
-type RestClientServicesLayer = Readonly<{
-  '@node-in-layers/rest-client': RestClientServices
+export type RestClientClientConfig = Readonly<{
+  domains: readonly Domain[]
+  baseUrl: string
+  version?: string
+  logging?: Readonly<{
+    requestLevel?: LogLevelNames
+    responseLevel?: LogLevelNames
+    errorLevel?: LogLevelNames
+  }>
+  credentials?: Readonly<{
+    header?: string
+    key?: string
+    formatter?: (key: string) => string
+    apiKey?: string
+    oauthToken?: string
+  }>
+  oauth2?: OAuth2Config
+  authAdapter?: RestAuthAdapterConfig
 }>
 
-type RestClientFeatures = Readonly<object>
-
-type RestClientFeaturesLayer = Readonly<{
-  '@node-in-layers/rest-client': RestClientFeatures
-}>
-
-type RestClientConfig = Config &
+export type ClientBasicConfig = Partial<Config> &
   Readonly<{
-    '@node-in-layers/rest-client': {
-      restConfig: RestClientProviderConfig
-    }
+    [RestClientNamespace.Client]: RestClientClientConfig
   }>
 
-export {
-  RestClientServices,
-  RestClientServicesLayer,
-  RestClientFeatures,
-  RestClientFeaturesLayer,
-  RestClientConfig,
-}
+export type RestClientConfig = Config & ClientBasicConfig
