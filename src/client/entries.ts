@@ -1,19 +1,20 @@
 import merge from 'lodash/merge.js'
 import {
+  ConfigWith,
   CoreNamespace,
   loadSystem as loadCoreSystem,
   LogFormat,
   LogLevelNames,
 } from '@node-in-layers/core'
-import type { ClientBasicConfig, RestClientConfig } from '../types.js'
 import { RestClientNamespace } from '../types.js'
-import type { Client } from './types.js'
+import type { Client, ClientConfig, CreateClientConfig } from './types.js'
 
 export const createClient = async <T extends Record<string, unknown>>(
-  config: ClientBasicConfig
+  config: CreateClientConfig
 ): Promise<Client<T>> => {
   const theConfig = merge(
     {
+      systemName: config.systemName ?? 'rest-client',
       [CoreNamespace.root]: {
         logging: {
           logLevel: LogLevelNames.info,
@@ -21,19 +22,15 @@ export const createClient = async <T extends Record<string, unknown>>(
           ignoreLayerFunctions: {
             [RestClientNamespace.Client]: true,
           },
-          layerOrder: ['services', 'features'],
-          modelFactory: RestClientNamespace.Data,
-          modelCruds: true,
         },
-      },
-    },
-    config,
-    {
-      [CoreNamespace.root]: {
+        layerOrder: ['services', 'features'],
+        modelFactory: RestClientNamespace.Data,
+        modelCruds: true,
         domains: config[RestClientNamespace.Client].domains,
       },
-    }
-  ) as unknown as RestClientConfig
+    },
+    config
+  ) as ConfigWith<[ClientConfig]>
 
   const system = await loadCoreSystem({
     environment: theConfig.environment,

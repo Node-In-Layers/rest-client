@@ -22,6 +22,7 @@ export default [
   {
     ignores: [
       'config.*.mjs',
+      'cucumber.mjs',
       'coverage/',
       'dist/',
       'eslint.config.mjs',
@@ -32,7 +33,7 @@ export default [
       '.nyc_output/',
       'build/',
       'bin/',
-      'features/stepDefinitions',
+      'features/',
       'infrastructure/',
       'test/',
     ],

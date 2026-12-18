@@ -6,7 +6,10 @@ export const normalizeUrlPrefix = (urlPrefix?: string): string => {
   return withLeading.endsWith('/') ? withLeading : `${withLeading}/`
 }
 
-export const joinUrlPrefixAndPath = (urlPrefix: string, path: string): string => {
+export const joinUrlPrefixAndPath = (
+  urlPrefix: string,
+  path: string
+): string => {
   if (path.startsWith('/')) {
     return path
   }

@@ -1,21 +1,38 @@
 import axios, { type AxiosInstance } from 'axios'
 import {
   CrossLayerProps,
+  createErrorObject,
+  ErrorObject,
+  isErrorObject,
   ServicesContext,
 } from '@node-in-layers/core'
-import { RestClientClientConfig, RestClientNamespace } from '../types.js'
+import { RestClientNamespace } from '../types.js'
+import type { ClientConfigValue } from '../client/types.js'
 import { createOAuth2Manager } from './oauth2.js'
-import {
-  HttpClient,
-  HttpMethod,
-  RestAuthResolutionResult,
-} from './types.js'
+import { HttpClient, HttpMethod, RestAuthResolutionResult } from './types.js'
 
 type _TransportAuth = Readonly<{
   key?: string
   header?: string
   formatter?: (key: string) => string
 }>
+
+export const toRestErrorObject = (error: unknown): ErrorObject => {
+  if (isErrorObject(error)) {
+    return error
+  }
+
+  if (
+    error &&
+    typeof error === 'object' &&
+    'response' in error &&
+    isErrorObject((error as { response?: { data?: unknown } }).response?.data)
+  ) {
+    return (error as { response: { data: ErrorObject } }).response.data
+  }
+
+  return createErrorObject('REST_CALL_FAILED', 'REST call failed', error)
+}
 
 export const createAxiosHttpClient = (
   resolveHeaders: () => Promise<Record<string, string>>
@@ -61,7 +78,7 @@ export const authToHeaders = (
 
 export const createRestAuthResolver = (
   context: ServicesContext,
-  clientConfig: RestClientClientConfig
+  clientConfig: ClientConfigValue
 ) => {
   const oauth2Manager = clientConfig.oauth2
     ? createOAuth2Manager(
@@ -115,8 +132,7 @@ export const createRestAuthResolver = (
 
   const adapterConfig = clientConfig.authAdapter
   if (!adapterConfig) {
-    return async (_crossLayerProps?: CrossLayerProps) =>
-      authToHeaders(await _resolveSystemTransportAuth())
+    return async () => authToHeaders(await _resolveSystemTransportAuth())
   }
 
   const domainName = adapterConfig.module ?? RestClientNamespace.Client
@@ -136,7 +152,9 @@ export const createRestAuthResolver = (
       )
     }
     const auth = await Promise.resolve(
-      authFunction(crossLayerProps) as Promise<RestAuthResolutionResult | undefined>
+      authFunction(crossLayerProps) as Promise<
+        RestAuthResolutionResult | undefined
+      >
     )
     const authOrFallback = auth ?? adapterConfig.fallbackAuth
     if (authOrFallback === undefined) {
@@ -148,17 +166,15 @@ export const createRestAuthResolver = (
     )
     return authToHeaders({
       key: validatedAuth.key,
-      header:
-        validatedAuth.header ?? clientConfig.credentials?.header,
-      formatter:
-        validatedAuth.formatter ?? clientConfig.credentials?.formatter,
+      header: validatedAuth.header ?? clientConfig.credentials?.header,
+      formatter: validatedAuth.formatter ?? clientConfig.credentials?.formatter,
     })
   }
 }
 
 export const createAuthenticatedHttpClient = (
   context: ServicesContext,
-  clientConfig: RestClientClientConfig
+  clientConfig: ClientConfigValue
 ): HttpClient => {
   const resolveHeaders = createRestAuthResolver(context, clientConfig)
   const baseClient = createAxiosHttpClient(() => resolveHeaders())
@@ -167,6 +183,5 @@ export const createAuthenticatedHttpClient = (
   }
   const tokenClient = createAxiosHttpClient(async () => ({}))
   const oauth2Manager = createOAuth2Manager(clientConfig.oauth2, tokenClient)
-  return inputs =>
-    oauth2Manager.handle401AndRetry(() => baseClient(inputs))
+  return inputs => oauth2Manager.handle401AndRetry(() => baseClient(inputs))
 }

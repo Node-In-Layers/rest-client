@@ -44,8 +44,4 @@ export const registerRoute = (
 export const seedRouteRegistry = (
   registry: RouteRegistry,
   registrations: readonly RouteRegistration[]
-): RouteRegistry =>
-  registrations.reduce(
-    (acc, registration) => registerRoute(acc, registration),
-    registry
-  )
+): RouteRegistry => registrations.reduce(registerRoute, registry)

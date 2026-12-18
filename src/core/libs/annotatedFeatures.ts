@@ -3,6 +3,7 @@ import {
   CrossLayerProps,
   isErrorObject,
   NilAnnotatedFunction,
+  Response,
 } from '@node-in-layers/core'
 import { JsonObj } from 'functional-models'
 
@@ -17,7 +18,10 @@ export const isNilAnnotatedFunction = (
 
 export const annotationPropsFromNilFunction = (
   fn: NilAnnotatedFunction<JsonObj, JsonObj | void>
-): Pick<AnnotatedFunctionProps<JsonObj, JsonObj | void>, 'domain' | 'functionName'> => ({
+): Pick<
+  AnnotatedFunctionProps<JsonObj, JsonObj | void>,
+  'domain' | 'functionName'
+> => ({
   domain: fn.domain,
   functionName: fn.functionName,
 })
@@ -30,9 +34,9 @@ export const buildFeatureRequest = (
   ...(crossLayerProps !== undefined ? { crossLayerProps } : {}),
 })
 
-export const parseFeatureResponse = <T>(data: unknown): T => {
+export const parseFeatureResponse = <T>(data: unknown): Response<T> => {
   if (isErrorObject(data)) {
-    return data as T
+    return data as Response<T>
   }
-  return data as T
+  return data as Response<T>
 }

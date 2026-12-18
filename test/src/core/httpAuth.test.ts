@@ -1,6 +1,10 @@
 import { assert } from 'chai'
 import sinon from 'sinon'
-import { authToHeaders, createRestAuthResolver } from '../../../src/core/httpAuth.ts'
+import {
+  authToHeaders,
+  createRestAuthResolver,
+  toRestErrorObject,
+} from '../../../src/core/httpAuth.ts'
 import { RestClientNamespace } from '../../../src/types.ts'
 
 describe('/src/core/httpAuth.ts', () => {
@@ -43,6 +47,33 @@ describe('/src/core/httpAuth.ts', () => {
       )
       const headers = await resolve()
       assert.equal(headers.Authorization, 'direct-key')
+    })
+  })
+
+  describe('#toRestErrorObject()', () => {
+    it('should return an ErrorObject from an HTTP error response', () => {
+      const error = {
+        response: {
+          status: 400,
+          data: {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Validation error.',
+            },
+          },
+        },
+        isAxiosError: true,
+      }
+
+      const actual = toRestErrorObject(error)
+
+      assert.deepEqual(actual, error.response.data)
+    })
+
+    it('should normalize a transport error without an ErrorObject response', () => {
+      const actual = toRestErrorObject(new Error('network failure'))
+
+      assert.equal(actual.error.code, 'REST_CALL_FAILED')
     })
   })
 })

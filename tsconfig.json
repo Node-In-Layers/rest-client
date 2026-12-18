@@ -16,11 +16,5 @@
     "skipLibCheck": true
   },
   "include": ["./src"],
-  "exclude": [
-    "src/index.d.ts",
-    "node_modules",
-    "dist",
-    "features",
-    "container"
-  ]
+  "exclude": ["src/index.d.ts", "node_modules", "dist", "features", "container"]
 }

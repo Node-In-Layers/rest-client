@@ -3,11 +3,11 @@ import {
   createRouteRegistry,
   registerRoute,
   resolveFeatureRestRoute,
-  RouteCollisionError,
   featureRouteKey,
   buildFeatureRequest,
   normalizeFeaturePathSegment,
-} from '../../../src/core/libs/index.js'
+} from '../../../../src/core/libs/index.js'
+import { RouteCollisionError } from '../../../../src/core/types.js'
 
 describe('core/libs', () => {
   describe('featureRoutes', () => {

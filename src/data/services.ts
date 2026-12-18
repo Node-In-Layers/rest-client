@@ -1,14 +1,15 @@
-import { ServicesContext } from '@node-in-layers/core/index.js'
+import { ConfigWith, ServicesContext } from '@node-in-layers/core'
 import { createOrm, ModelInstanceFetcher } from 'functional-models'
 import { datastoreProvider as restDatastoreProvider } from 'functional-models-orm-rest-client'
 import type { RestClientProviderConfig } from 'functional-models-orm-rest-client/types.js'
 import { memoizeValueSync } from '@node-in-layers/core/utils.js'
-import { RestClientConfig, RestClientNamespace } from '../types.js'
+import type { ClientConfig } from '../client/types.js'
+import { RestClientNamespace } from '../types.js'
 import { createAuthenticatedHttpClient } from '../core/httpAuth.js'
 import { DataServices } from './types.js'
 
 const _buildRestConfig = (
-  context: ServicesContext<RestClientConfig>
+  context: ServicesContext<ConfigWith<[ClientConfig]>>
 ): RestClientProviderConfig => {
   const clientConfig = context.config[RestClientNamespace.Client]
   const httpClient = createAuthenticatedHttpClient(context, clientConfig)
@@ -20,7 +21,7 @@ const _buildRestConfig = (
 
 const create = (): DataServices => {
   const getDatastoreProvider = memoizeValueSync(
-    (context: ServicesContext<RestClientConfig>) => {
+    (context: ServicesContext<ConfigWith<[ClientConfig]>>) => {
       return restDatastoreProvider(_buildRestConfig(context))
     }
   )
@@ -31,7 +32,7 @@ const create = (): DataServices => {
   >(
     context: ServicesContext
   ) => {
-    const myContext = context as ServicesContext<RestClientConfig>
+    const myContext = context as ServicesContext<ConfigWith<[ClientConfig]>>
     const datastoreProvider = getDatastoreProvider(myContext)
     const orm = createOrm({
       datastoreAdapter: datastoreProvider,

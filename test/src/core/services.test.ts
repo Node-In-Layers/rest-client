@@ -1,11 +1,15 @@
 import { assert } from 'chai'
 import sinon from 'sinon'
-import { ServicesContext } from '@node-in-layers/core'
+import { z } from 'zod'
+import { ServicesContext, isErrorObject } from '@node-in-layers/core'
 import { createRestServices } from '../../../src/core/services.ts'
 import { RestClientNamespace } from '../../../src/types.ts'
 import { HttpMethod } from '../../../src/core/types.ts'
 
-const _createContext = (args?: { baseUrl?: string; credentialKey?: string }) => ({
+const _createContext = (args?: {
+  baseUrl?: string
+  credentialKey?: string
+}) => ({
   context: {
     config: {
       systemName: 'test-system',
@@ -68,7 +72,8 @@ describe('/src/core/services.ts', () => {
         {
           domain: 'auth',
           functionName: 'login',
-          args: {} as never,
+          args: z.object({}),
+          returns: z.object({ status: z.string() }),
         },
         { path: '/auth/login', method: 'post' }
       )
@@ -76,7 +81,62 @@ describe('/src/core/services.ts', () => {
       const result = await login({})
 
       assert.equal(result.status, 'logged-in')
-      assert.equal(httpClient.firstCall.args[0].url, 'http://api.example.com/auth/login')
+      assert.equal(
+        httpClient.firstCall.args[0].url,
+        'http://api.example.com/auth/login'
+      )
+    })
+
+    it('should return an ErrorObject from a non-success REST response', async () => {
+      const errorResponse = {
+        error: {
+          code: 'NOT_AUTHORIZED',
+          message: 'Unauthorized',
+        },
+      }
+      const httpClient = sinon.stub().rejects({
+        response: {
+          status: 401,
+          data: errorResponse,
+        },
+      })
+      const setup = _createContext()
+      const services = createRestServices(setup.context, { httpClient })
+
+      const actual = await services.executeRestFeature(
+        {
+          domain: 'health',
+          functionName: 'getHealth',
+          args: {} as never,
+        },
+        {}
+      )
+
+      assert.isTrue(isErrorObject(actual))
+      assert.deepEqual(actual, errorResponse)
+    })
+
+    it('should return a normalized ErrorObject when the REST response has no error body', async () => {
+      const httpClient = sinon.stub().rejects({
+        response: {
+          status: 500,
+          data: { message: 'server exploded' },
+        },
+      })
+      const setup = _createContext()
+      const services = createRestServices(setup.context, { httpClient })
+
+      const actual = await services.executeRestFeature(
+        {
+          domain: 'health',
+          functionName: 'getHealth',
+          args: {} as never,
+        },
+        {}
+      )
+
+      assert.isTrue(isErrorObject(actual))
+      assert.equal(actual.error.code, 'REST_CALL_FAILED')
     })
   })
 })

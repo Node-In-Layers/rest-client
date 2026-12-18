@@ -13,6 +13,7 @@ import {
 import express from 'express'
 import bodyParser from 'body-parser'
 import {
+  ConfigWith,
   CoreNamespace,
   FeaturesContext,
   annotationFunctionProps,
@@ -25,11 +26,11 @@ import { JsonObj } from 'functional-models'
 import * as core from '../../src/core/index.js'
 import * as data from '../../src/data/index.js'
 import { createClient } from '../../src/client/entries.js'
-import {
-  ClientBasicConfig,
-  RestClientConfig,
-  RestClientNamespace,
-} from '../../src/types.js'
+import type {
+  ClientConfig,
+  CreateClientConfig,
+} from '../../src/client/types.js'
+import { RestClientNamespace } from '../../src/types.js'
 import type { RestServices } from '../../src/core/types.js'
 
 setDefaultTimeout(30_000)
@@ -70,10 +71,11 @@ const loginProps = annotationFunctionProps<JsonObj, { status: string }>({
 const testSdkDomain = {
   name: 'testSdk',
   features: {
-    create: (context: FeaturesContext<RestClientConfig, object>) => {
-      const getHealth = context.services[
-        RestClientNamespace.Core
-      ].createRestFeature(getHealthProps)
+    create: (context: FeaturesContext<ConfigWith<[ClientConfig]>, object>) => {
+      const getHealth =
+        context.services[RestClientNamespace.Core].createRestFeature(
+          getHealthProps
+        )
       return { getHealth }
     },
   },
@@ -81,7 +83,10 @@ const testSdkDomain = {
 
 let _captureRequest: ((req: CapturedRequest) => void) | undefined
 
-const _startMockServer = (): Promise<{ server: http.Server; baseUrl: string }> =>
+const _startMockServer = (): Promise<{
+  server: http.Server
+  baseUrl: string
+}> =>
   new Promise((resolve, reject) => {
     const app = express()
     app.use(bodyParser.json())
@@ -142,7 +147,7 @@ const _loadRestServices = async (
           }
         : {}),
     },
-  } as unknown as RestClientConfig
+  } as unknown as ConfigWith<[ClientConfig]>
 
   const system = await loadSystem({ environment: 'test', config })
   return system.services[RestClientNamespace.Core] as RestServices
@@ -185,15 +190,18 @@ Given(
   }
 )
 
-When('I execute getHealth with executeRestFeature', async function (this: TestWorld) {
-  if (!this.restServices) {
-    throw new Error('restServices not loaded')
+When(
+  'I execute getHealth with executeRestFeature',
+  async function (this: TestWorld) {
+    if (!this.restServices) {
+      throw new Error('restServices not loaded')
+    }
+    this.lastResponse = (await this.restServices.executeRestFeature(
+      getHealthProps,
+      {}
+    )) as Record<string, unknown>
   }
-  this.lastResponse = (await this.restServices.executeRestFeature(
-    getHealthProps,
-    {}
-  )) as Record<string, unknown>
-})
+)
 
 When(
   'I call login via createRestFeature with path {string}',
@@ -209,23 +217,26 @@ When(
   }
 )
 
-When('I create a REST client against the mock server', async function (this: TestWorld) {
-  if (!this.baseUrl) {
-    throw new Error('mock server baseUrl is not set')
-  }
-  const config = {
-    environment: 'test',
-    [RestClientNamespace.Client]: {
-      domains: [data, core, testSdkDomain],
-      baseUrl: this.baseUrl,
-    },
-  } as ClientBasicConfig
+When(
+  'I create a REST client against the mock server',
+  async function (this: TestWorld) {
+    if (!this.baseUrl) {
+      throw new Error('mock server baseUrl is not set')
+    }
+    const config = {
+      environment: 'test',
+      [RestClientNamespace.Client]: {
+        domains: [data, core, testSdkDomain],
+        baseUrl: this.baseUrl,
+      },
+    } as CreateClientConfig
 
-  this.clientFeatures = (await createClient(config)) as Record<
-    string,
-    Record<string, unknown>
-  >
-})
+    this.clientFeatures = (await createClient(config)) as Record<
+      string,
+      Record<string, unknown>
+    >
+  }
+)
 
 When('I call getHealth on the client', async function (this: TestWorld) {
   const getHealth = this.clientFeatures?.testSdk?.getHealth as

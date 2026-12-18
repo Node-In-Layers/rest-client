@@ -16,7 +16,10 @@ export const resolveFeatureRestRoute = <
   TProps extends JsonObj,
   TOutput extends JsonObj | void,
 >(
-  props: Pick<AnnotatedFunctionProps<TProps, TOutput>, 'domain' | 'functionName'>,
+  props: Pick<
+    AnnotatedFunctionProps<TProps, TOutput>,
+    'domain' | 'functionName'
+  >,
   routeOptions?: RestFeatureRouteOptions
 ): ResolvedFeatureRestRoute => {
   const method = routeOptions?.method ?? 'post'

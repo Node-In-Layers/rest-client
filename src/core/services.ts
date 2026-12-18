@@ -1,20 +1,22 @@
 import {
   AnnotatedFunctionProps,
+  ConfigWith,
   CrossLayerProps,
   ServicesContext,
-  createErrorObject,
   LogLevelNames,
+  Response,
   annotatedFunction,
 } from '@node-in-layers/core'
 import { JsonObj } from 'functional-models'
-import { RestClientConfig, RestClientNamespace } from '../types.js'
+import type { ClientConfig } from '../client/types.js'
+import { RestClientNamespace } from '../types.js'
 import {
   buildFeatureRequest,
   parseFeatureResponse,
   resolveFeatureRestRoute,
 } from './libs/index.js'
 import type { RestFeatureRouteOptions } from './types.js'
-import { createAuthenticatedHttpClient } from './httpAuth.js'
+import { createAuthenticatedHttpClient, toRestErrorObject } from './httpAuth.js'
 import { HttpClient, HttpMethod, RestServices } from './types.js'
 
 type _CreateRestServicesDeps = Readonly<{
@@ -39,7 +41,7 @@ const _methodToHttpMethod = (method: string): HttpMethod => {
 }
 
 export const createRestServices = (
-  context: ServicesContext<RestClientConfig, object>,
+  context: ServicesContext<ConfigWith<[ClientConfig]>, object>,
   deps?: _CreateRestServicesDeps
 ): RestServices => {
   const clientConfig = context.config[RestClientNamespace.Client]
@@ -54,8 +56,11 @@ export const createRestServices = (
     input: TInput,
     crossLayerProps?: CrossLayerProps,
     routeOptions?: RestFeatureRouteOptions
-  ): Promise<TOutput> => {
-    const log = context.log.getInnerLogger('executeRestFeature', crossLayerProps)
+  ): Promise<Response<TOutput>> => {
+    const log = context.log.getInnerLogger(
+      'executeRestFeature',
+      crossLayerProps
+    )
     const route = resolveFeatureRestRoute(annotationProps, {
       ...routeOptions,
       urlPrefix: routeOptions?.urlPrefix,
@@ -72,34 +77,35 @@ export const createRestServices = (
       body,
     })
 
-    try {
-      const response = await httpClient<TOutput>({
-        method: _methodToHttpMethod(route.method),
-        url,
-        data: body,
+    return httpClient<TOutput>({
+      method: _methodToHttpMethod(route.method),
+      url,
+      data: body,
+    })
+      .then(response => {
+        const actualData = parseFeatureResponse<TOutput>(response)
+        log[
+          context.config[RestClientNamespace.Client].logging?.responseLevel ??
+            LogLevelNames.info
+        ]('REST client response', {
+          method: route.method,
+          url,
+          response: actualData,
+        })
+        return actualData
       })
-      const actualData = parseFeatureResponse<TOutput>(response)
-      log[
-        context.config[RestClientNamespace.Client].logging?.responseLevel ??
-          LogLevelNames.info
-      ]('REST client response', {
-        method: route.method,
-        url,
-        response: actualData,
+      .catch(e => {
+        const error = toRestErrorObject(e)
+        log[
+          context.config[RestClientNamespace.Client].logging?.errorLevel ??
+            LogLevelNames.error
+        ]('REST client error', {
+          method: route.method,
+          url,
+          error,
+        })
+        return error as Response<TOutput>
       })
-      return actualData
-    } catch (e) {
-      const error = createErrorObject('REST_CALL_FAILED', 'REST call failed', e)
-      log[
-        context.config[RestClientNamespace.Client].logging?.errorLevel ??
-          LogLevelNames.error
-      ]('REST client error', {
-        method: route.method,
-        url,
-        error,
-      })
-      throw e
-    }
   }
 
   const createRestFeature = <
@@ -109,10 +115,7 @@ export const createRestServices = (
     annotationProps: AnnotatedFunctionProps<TProps, TOutput>,
     routeOptions?: RestFeatureRouteOptions
   ) => {
-    async function _wrapper(
-      input: TProps,
-      crossLayerProps?: CrossLayerProps
-    ) {
+    async function _wrapper(input: TProps, crossLayerProps?: CrossLayerProps) {
       return executeRestFeature<TProps, TOutput>(
         annotationProps,
         input,
@@ -133,7 +136,7 @@ export const createRestServices = (
   }
 }
 
-const create = (context: ServicesContext<RestClientConfig, object>) =>
+const create = (context: ServicesContext<ConfigWith<[ClientConfig]>, object>) =>
   createRestServices(context)
 
 export { create }

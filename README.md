@@ -4,11 +4,11 @@ Node-in-Layers package for REST SDKs and frontends: load annotated features over
 
 ## Package layout
 
-| Domain | Namespace | Role |
-|--------|-----------|------|
-| `client` | `@node-in-layers/rest-client/client` | `createClient()` bootstrap |
-| `core` | `@node-in-layers/rest-client/core` | `createRestFeature`, HTTP calls, `featureLibs`, oauth2, auth |
-| `data` | `@node-in-layers/rest-client/data` | `getModelProps` for ORM REST datastore |
+| Domain   | Namespace                            | Role                                                         |
+| -------- | ------------------------------------ | ------------------------------------------------------------ |
+| `client` | `@node-in-layers/rest-client/client` | `createClient()` bootstrap                                   |
+| `core`   | `@node-in-layers/rest-client/core`   | `createRestFeature`, HTTP calls, `featureLibs`, oauth2, auth |
+| `data`   | `@node-in-layers/rest-client/data`   | `getModelProps` for ORM REST datastore                       |
 
 **Dependency rule:** `rest-client` does not depend on `rest-api`. `rest-api` depends on `rest-client` for `featureLibs` and route registration.
 
@@ -65,8 +65,27 @@ context.services[RestClientNamespace.Core].createRestFeature(loginProps, {
 Request body:
 
 ```json
-{ "args": { }, "crossLayerProps": { } }
+{ "args": {}, "crossLayerProps": {} }
 ```
+
+## Error results
+
+REST endpoints preserve their HTTP status codes and return the standard
+`ErrorObject` JSON shape for HTTP failures. `executeRestFeature()` and
+`createRestFeature()` normalize those responses so consumers can handle
+successful values and errors consistently:
+
+```typescript
+const result = await client.health.getHealth()
+
+if ('error' in result) {
+  // result.error.code and result.error.message
+}
+```
+
+Transport failures without a valid server `ErrorObject` are returned as
+`REST_CALL_FAILED`. OAuth2 401 retry behavior remains active before the final
+error result is returned.
 
 ## Server: auto-register features
 

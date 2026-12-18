@@ -2,6 +2,7 @@ import {
   AnnotatedFunctionProps,
   CrossLayerProps,
   NilAnnotatedFunction,
+  Response,
 } from '@node-in-layers/core'
 import type { JsonAble, JsonObj } from 'functional-models'
 import { RestClientNamespace } from '../types.js'
@@ -14,12 +15,7 @@ export enum HttpMethod {
   patch = 'patch',
 }
 
-export type RestHttpMethod =
-  | 'get'
-  | 'post'
-  | 'put'
-  | 'patch'
-  | 'delete'
+export type RestHttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
 export type RestFeatureRouteOptions = Readonly<{
   path?: string
@@ -47,6 +43,7 @@ export type ModelCrudRouteSeed = Readonly<{
   pluralName: string
 }>
 
+/* eslint-disable functional/no-classes, functional/no-this-expressions -- Error subclass */
 export class RouteCollisionError extends Error {
   constructor(
     method: string,
@@ -60,6 +57,7 @@ export class RouteCollisionError extends Error {
     this.name = 'RouteCollisionError'
   }
 }
+/* eslint-enable functional/no-classes, functional/no-this-expressions */
 
 export type HttpClientInputs = Readonly<{
   method: HttpMethod
@@ -95,7 +93,7 @@ export type RestServices = Readonly<{
     input: TInput,
     crossLayerProps?: CrossLayerProps,
     routeOptions?: RestFeatureRouteOptions
-  ) => Promise<TOutput>
+  ) => Promise<Response<TOutput>>
   createRestFeature: <TProps extends JsonObj, TOutput extends JsonObj | void>(
     annotationProps: AnnotatedFunctionProps<TProps, TOutput>,
     routeOptions?: RestFeatureRouteOptions
