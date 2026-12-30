@@ -240,8 +240,7 @@ When(
 
 When('I call getHealth on the client', async function (this: TestWorld) {
   const getHealth = this.clientFeatures?.testSdk?.getHealth as
-    | ((input: JsonObj) => Promise<{ status: string }>)
-    | undefined
+    ((input: JsonObj) => Promise<{ status: string }>) | undefined
   if (!getHealth) {
     throw new Error('client testSdk.getHealth is missing')
   }
