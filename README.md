@@ -1,5 +1,8 @@
 # REST Client
 
+![Unit Tests](https://github.com/Node-In-Layers/rest-client/actions/workflows/ut.yml/badge.svg?branch=main)
+[![Coverage Status](https://coveralls.io/repos/github/Node-In-Layers/rest-client/badge.svg?branch=main)](https://coveralls.io/github/Node-In-Layers/rest-client?branch=main)
+
 Node-in-Layers package for REST SDKs and frontends: load annotated features over HTTP, ORM models via `functional-models-orm-rest-client`, and shared route conventions with `@node-in-layers/rest-api`.
 
 ## Package layout
