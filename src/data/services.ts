@@ -1,7 +1,9 @@
 import { ConfigWith, ServicesContext } from '@node-in-layers/core'
 import { createOrm, ModelInstanceFetcher } from 'functional-models'
-import { datastoreProvider as restDatastoreProvider } from 'functional-models-orm-rest-client'
-import type { RestClientProviderConfig } from 'functional-models-orm-rest-client/types.js'
+import {
+  datastoreProvider as restDatastoreProvider,
+  type RestClientProviderConfig,
+} from 'functional-models-orm-rest-client'
 import { memoizeValueSync } from '@node-in-layers/core/utils.js'
 import type { ClientConfig } from '../client/types.js'
 import { RestClientNamespace } from '../types.js'
